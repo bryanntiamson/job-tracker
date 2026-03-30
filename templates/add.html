@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Add Job{% endblock %}
+{% block content %}
+
+<a href="/" style="font-size:0.82rem;color:var(--gray-400);display:inline-block;margin-bottom:16px;">← Back to Dashboard</a>
+<h1 style="font-size:1.4rem;font-weight:700;margin-bottom:24px;">Add Job Manually</h1>
+
+<div class="card" style="max-width:600px;">
+  <form method="post">
+    <div class="form-group">
+      <label>Job Title *</label>
+      <input type="text" name="title" placeholder="e.g. Aerospace Engineer" required/>
+    </div>
+    <div class="form-group">
+      <label>Company *</label>
+      <input type="text" name="company" placeholder="e.g. SpaceX" required/>
+    </div>
+    <div class="form-group">
+      <label>Location</label>
+      <input type="text" name="location" placeholder="e.g. Hawthorne, CA or Remote"/>
+    </div>
+    <div class="form-group">
+      <label>Job Listing URL</label>
+      <input type="url" name="url" placeholder="https://..."/>
+    </div>
+    <div class="form-group">
+      <label>Source</label>
+      <select name="source">
+        <option value="Manual">Manual</option>
+        <option value="LinkedIn">LinkedIn</option>
+        <option value="Glassdoor">Glassdoor</option>
+        <option value="Handshake">Handshake</option>
+        <option value="Company Website">Company Website</option>
+        <option value="Referral">Referral</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Salary Range</label>
+      <input type="text" name="salary" placeholder="e.g. $70,000 – $90,000"/>
+    </div>
+    <div class="form-group">
+      <label>Job Description</label>
+      <textarea name="description" placeholder="Paste the job description here..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea name="notes" placeholder="Any notes about this job..."></textarea>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button type="submit" class="btn btn-primary">Add to Tracker</button>
+      <a href="/" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

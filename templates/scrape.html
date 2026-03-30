@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Find Jobs{% endblock %}
+{% block head %}
+<style>
+  h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 24px; }
+  .scrape-form { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 24px; margin-bottom: 28px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .checkbox-group { display: flex; gap: 20px; flex-wrap: wrap; }
+  .checkbox-group label { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; font-weight: 400; color: var(--black); cursor: pointer; }
+  .results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .results-grid { display: flex; flex-direction: column; gap: 12px; }
+  .result-card { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius);
+                 padding: 18px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .result-info h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 2px; }
+  .result-meta { font-size: 0.8rem; color: var(--gray-400); display: flex; gap: 12px; margin-top: 4px; }
+  .handshake-note { background: #fef3c7; border: 1px solid #fde68a; border-radius: var(--radius);
+                    padding: 14px 18px; font-size: 0.85rem; color: #92400e; margin-bottom: 20px; }
+</style>
+{% endblock %}
+{% block content %}
+
+<h1>Find Jobs</h1>
+
+<div class="scrape-form">
+  <form method="post">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Job Keywords</label>
+        <input type="text" name="keywords" value="{{ keywords or 'mechanical engineer aerospace' }}" placeholder="e.g. aerospace engineer, physical design"/>
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" name="location" value="{{ location or 'United States' }}" placeholder="e.g. Delaware, Remote"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Job Boards</label>
+      <div class="checkbox-group">
+        <label><input type="checkbox" name="sources" value="linkedin" {% if not sources or 'linkedin' in sources %}checked{% endif %}/> LinkedIn</label>
+        <label><input type="checkbox" name="sources" value="glassdoor" {% if not sources or 'glassdoor' in sources %}checked{% endif %}/> Glassdoor</label>
+        <label><input type="checkbox" name="sources" value="handshake" {% if not sources or 'handshake' in sources %}checked{% endif %}/> Handshake</label>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Search Jobs</button>
+  </form>
+</div>
+
+{% if results is not none %}
+  {% if 'handshake' in (sources or []) %}
+  <div class="handshake-note">
+    <strong>Handshake note:</strong> Handshake requires a login to browse jobs. Visit
+    <a href="https://joinhandshake.com" target="_blank">joinhandshake.com</a> directly and add interesting jobs manually using the "Add Job" button.
+  </div>
+  {% endif %}
+
+  <div class="results-header">
+    <h2 style="font-size:1rem;font-weight:600;">
+      Found {{ results|length }} listing(s) — <span style="color:var(--green);">{{ added }} new added to tracker</span>
+    </h2>
+    <a href="/" class="btn btn-outline btn-sm">View Dashboard</a>
+  </div>
+
+  {% if results %}
+  <div class="results-grid">
+    {% for job in results %}
+    <div class="result-card">
+      <div class="result-info">
+        <h3>{{ job.title }}</h3>
+        <div style="font-size:0.85rem;color:var(--gray-600);">{{ job.company }}</div>
+        <div class="result-meta">
+          {% if job.location %}<span>📍 {{ job.location }}</span>{% endif %}
+          <span class="source-pill" style="font-size:0.72rem;color:var(--gray-400);background:var(--gray-100);padding:2px 8px;border-radius:99px;">{{ job.source }}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0;">
+        {% if job.url %}<a href="{{ job.url }}" target="_blank" class="btn btn-outline btn-sm">View ↗</a>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:48px;color:var(--gray-400);">
+    <p>No results found. Try different keywords or check your internet connection.</p>
+  </div>
+  {% endif %}
+{% endif %}
+
+{% endblock %}

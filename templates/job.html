@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} @ {{ job.company }}{% endblock %}
+{% block head %}
+<style>
+  .job-header { margin-bottom: 28px; }
+  .back-link { font-size: 0.82rem; color: var(--gray-400); display:inline-block; margin-bottom:16px; }
+  .back-link:hover { color: var(--accent); }
+  .job-header h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: 4px; }
+  .job-meta { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .job-meta span { font-size: 0.85rem; color: var(--gray-600); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; }
+
+  .section-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+                   letter-spacing: 1px; color: var(--gray-400); margin-bottom: 14px; }
+
+  .cover-letter-box { white-space: pre-wrap; font-family: 'Courier New', monospace;
+                      font-size: 0.82rem; line-height: 1.7; color: var(--gray-600);
+                      background: var(--gray-100); border: 1px solid var(--gray-200);
+                      border-radius: var(--radius); padding: 16px; min-height: 200px; }
+
+  .action-card { background: var(--white); border: 1px solid var(--gray-200);
+                 border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .action-card h3 { font-size: 0.85rem; font-weight: 600; margin-bottom: 14px; }
+
+  .email-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4);
+                 z-index:200; align-items:center; justify-content:center; }
+  .email-modal.open { display:flex; }
+  .modal-box { background: var(--white); border-radius: var(--radius); padding: 28px;
+               width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; }
+  .modal-box h2 { font-size: 1.1rem; margin-bottom: 20px; }
+
+  .danger-zone { border: 1px solid #fee2e2; border-radius: var(--radius); padding: 16px;
+                 background: #fff5f5; }
+  .danger-zone h3 { font-size: 0.85rem; color: var(--red); margin-bottom: 10px; }
+</style>
+{% endblock %}
+{% block content %}
+
+<a href="/" class="back-link">← Back to Dashboard</a>
+
+<div class="job-header">
+  <h1>{{ job.title }}</h1>
+  <div class="job-meta">
+    <strong>{{ job.company }}</strong>
+    {% if job.location %}<span>📍 {{ job.location }}</span>{% endif %}
+    {% if job.salary %}<span>💰 {{ job.salary }}</span>{% endif %}
+    <span class="badge badge-{{ job.status }}">{{ job.status }}</span>
+    {% if job.url %}<a href="{{ job.url }}" target="_blank" class="btn btn-outline btn-sm">View Listing ↗</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div>
+
+    <!-- Description -->
+    {% if job.description %}
+    <div class="card" style="margin-bottom:20px;">
+      <div class="section-title">Job Description</div>
+      <p style="font-size:0.88rem;color:var(--gray-600);white-space:pre-wrap;line-height:1.7;">{{ job.description }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Cover Letter -->
+    <div class="card" style="margin-bottom:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div class="section-title" style="margin:0;">Cover Letter</div>
+        <button class="btn btn-outline btn-sm" onclick="generateLetter()">✨ Auto-Generate</button>
+      </div>
+      <div id="cover-letter-box" class="cover-letter-box">
+        {{ job.cover_letter or 'No cover letter yet. Click "Auto-Generate" to create one.' }}
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="copyLetter()">Copy</button>
+        <button class="btn btn-accent btn-sm" onclick="document.getElementById('emailModal').classList.add('open')">
+          Send Email
+        </button>
+      </div>
+    </div>
+
+    <!-- Notes / Update Status -->
+    <div class="card">
+      <div class="section-title">Update Application</div>
+      <form method="post" action="/job/{{ job.id }}/update">
+        <div class="form-group">
+          <label>Status</label>
+          <select name="status">
+            {% for s in ['saved','applying','applied','interviewing','offered','rejected'] %}
+            <option value="{{ s }}" {% if job.status == s %}selected{% endif %}>{{ s|capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date Applied</label>
+          <input type="date" name="date_applied" value="{{ job.date_applied or '' }}"/>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea name="notes" placeholder="Interview notes, contacts, deadlines...">{{ job.notes or '' }}</textarea>
+        </div>
+        <input type="hidden" name="cover_letter" id="cover_letter_hidden" value="{{ job.cover_letter or '' }}"/>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- Right sidebar -->
+  <div>
+
+    <div class="action-card">
+      <h3>Application Info</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:0.85rem;">
+        <div><span style="color:var(--gray-400);font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;">Source</span><br/>{{ job.source or 'Manual' }}</div>
+        <div><span style="color:var(--gray-400);font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;">Found</span><br/>{{ job.date_found }}</div>
+        {% if job.date_applied %}<div><span style="color:var(--gray-400);font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;">Applied</span><br/>{{ job.date_applied }}</div>{% endif %}
+        {% if job.url %}<div><a href="{{ job.url }}" target="_blank" class="btn btn-accent btn-sm" style="margin-top:6px;">Apply Now ↗</a></div>{% endif %}
+      </div>
+    </div>
+
+    <div class="action-card">
+      <h3>Your Info (from Resume)</h3>
+      <div style="font-size:0.82rem;color:var(--gray-600);display:flex;flex-direction:column;gap:8px;">
+        <div><strong>{{ resume.name }}</strong></div>
+        <div>{{ resume.email }}</div>
+        <div>{{ resume.phone }}</div>
+        <div style="font-size:0.75rem;color:var(--gray-400);">{{ resume.education }}</div>
+      </div>
+    </div>
+
+    <div class="danger-zone">
+      <h3>Delete Job</h3>
+      <form method="post" action="/job/{{ job.id }}/delete" onsubmit="return confirm('Delete this job?')">
+        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<!-- Email Modal -->
+<div class="email-modal" id="emailModal">
+  <div class="modal-box">
+    <h2>Send Application Email</h2>
+    <form id="emailForm">
+      <div class="form-group">
+        <label>Your Gmail</label>
+        <input type="email" id="smtp_user" placeholder="you@gmail.com" required/>
+      </div>
+      <div class="form-group">
+        <label>App Password <a href="https://myaccount.google.com/apppasswords" target="_blank" style="font-size:0.75rem;">(get one here)</a></label>
+        <input type="password" id="smtp_pass" placeholder="Gmail app password" required/>
+      </div>
+      <div class="form-group">
+        <label>To Email</label>
+        <input type="email" id="to_email" placeholder="recruiter@company.com" required/>
+      </div>
+      <div class="form-group">
+        <label>Subject</label>
+        <input type="text" id="email_subject" value="Application for {{ job.title }} — {{ resume.name }}"/>
+      </div>
+      <div class="form-group">
+        <label>Body</label>
+        <textarea id="email_body" style="min-height:180px;">{{ job.cover_letter or '' }}</textarea>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button type="submit" class="btn btn-accent">Send Email</button>
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('emailModal').classList.remove('open')">Cancel</button>
+      </div>
+      <div id="email-result" style="margin-top:12px;font-size:0.85rem;"></div>
+    </form>
+  </div>
+</div>
+
+<script>
+async function generateLetter() {
+  const btn = event.target;
+  btn.textContent = 'Generating...';
+  btn.disabled = true;
+  const resp = await fetch('/job/{{ job.id }}/generate-cover-letter', {method:'POST'});
+  const data = await resp.json();
+  document.getElementById('cover-letter-box').textContent = data.cover_letter;
+  document.getElementById('cover_letter_hidden').value = data.cover_letter;
+  document.getElementById('email_body').value = data.cover_letter;
+  btn.textContent = '✨ Auto-Generate';
+  btn.disabled = false;
+}
+
+function copyLetter() {
+  const text = document.getElementById('cover-letter-box').textContent;
+  navigator.clipboard.writeText(text).then(() => alert('Copied to clipboard!'));
+}
+
+document.getElementById('emailForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const res = document.getElementById('email-result');
+  res.textContent = 'Sending...';
+  const body = new FormData();
+  body.append('smtp_user', document.getElementById('smtp_user').value);
+  body.append('smtp_pass', document.getElementById('smtp_pass').value);
+  body.append('to_email', document.getElementById('to_email').value);
+  body.append('subject', document.getElementById('email_subject').value);
+  body.append('body', document.getElementById('email_body').value);
+  const resp = await fetch('/job/{{ job.id }}/send-email', {method:'POST', body});
+  const data = await resp.json();
+  res.textContent = data.message;
+  res.style.color = data.success ? 'var(--green)' : 'var(--red)';
+});
+</script>
+{% endblock %}

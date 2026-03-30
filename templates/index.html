@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Job Tracker{% endblock %}
+{% block head %}
+<style>
+  .dashboard-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .dashboard-header h1 { font-size: 1.5rem; font-weight: 700; }
+
+  .stat-row { display: flex; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
+  .stat-card { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius);
+               padding: 16px 20px; flex: 1; min-width: 100px; cursor: pointer; transition: border-color 0.15s; }
+  .stat-card:hover, .stat-card.active { border-color: var(--accent); }
+  .stat-card .count { font-size: 1.8rem; font-weight: 700; line-height: 1; }
+  .stat-card .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-400); margin-top: 4px; }
+
+  .toolbar { display: flex; gap: 12px; margin-bottom: 20px; align-items: center; }
+  .search-box { flex: 1; padding: 9px 14px; border: 1.5px solid var(--gray-200); border-radius: var(--radius);
+                font-size: 0.9rem; }
+  .search-box:focus { outline: none; border-color: var(--accent); }
+
+  .jobs-table { width: 100%; border-collapse: collapse; background: var(--white);
+                border: 1px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; }
+  .jobs-table th { text-align: left; padding: 12px 16px; font-size: 0.72rem; text-transform: uppercase;
+                   letter-spacing: 1px; color: var(--gray-400); border-bottom: 1px solid var(--gray-200);
+                   background: var(--gray-100); }
+  .jobs-table td { padding: 14px 16px; border-bottom: 1px solid var(--gray-200); font-size: 0.88rem;
+                   vertical-align: middle; }
+  .jobs-table tr:last-child td { border-bottom: none; }
+  .jobs-table tr:hover td { background: var(--gray-100); }
+
+  .job-title a { font-weight: 600; color: var(--black); }
+  .job-title a:hover { color: var(--accent); text-decoration: none; }
+  .job-company { color: var(--gray-600); font-size: 0.82rem; }
+  .job-location { color: var(--gray-400); font-size: 0.8rem; }
+  .source-pill { font-size: 0.7rem; color: var(--gray-400); background: var(--gray-100);
+                 padding: 2px 8px; border-radius: 99px; }
+  .empty-state { text-align: center; padding: 64px 24px; color: var(--gray-400); }
+  .empty-state h3 { font-size: 1rem; font-weight: 600; margin-bottom: 8px; color: var(--gray-600); }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="dashboard-header">
+  <h1>My Job Applications</h1>
+  <div style="display:flex;gap:10px;">
+    <a href="/scrape" class="btn btn-outline">Find Jobs</a>
+    <a href="/add" class="btn btn-primary">+ Add Job</a>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stat-row">
+  {% set statuses = [('all','All',counts.all), ('saved','Saved',counts.saved), ('applying','Applying',counts.applying),
+                     ('applied','Applied',counts.applied), ('interviewing','Interviews',counts.interviewing),
+                     ('offered','Offers',counts.offered), ('rejected','Rejected',counts.rejected)] %}
+  {% for val, lbl, cnt in statuses %}
+  <a href="/?status={{ val }}{% if search %}&q={{ search }}{% endif %}" style="text-decoration:none;">
+    <div class="stat-card {% if status_filter == val %}active{% endif %}">
+      <div class="count">{{ cnt }}</div>
+      <div class="label">{{ lbl }}</div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+<!-- Toolbar -->
+<form class="toolbar" method="get">
+  <input type="hidden" name="status" value="{{ status_filter }}"/>
+  <input class="search-box" type="text" name="q" placeholder="Search jobs..." value="{{ search }}"/>
+  <button type="submit" class="btn btn-outline">Search</button>
+  {% if search %}<a href="/?status={{ status_filter }}" class="btn btn-outline">Clear</a>{% endif %}
+</form>
+
+<!-- Jobs Table -->
+{% if jobs %}
+<table class="jobs-table">
+  <thead>
+    <tr>
+      <th>Position</th>
+      <th>Location</th>
+      <th>Source</th>
+      <th>Status</th>
+      <th>Found</th>
+      <th>Applied</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for job in jobs %}
+    <tr>
+      <td class="job-title">
+        <a href="/job/{{ job.id }}">{{ job.title }}</a>
+        <div class="job-company">{{ job.company }}</div>
+      </td>
+      <td class="job-location">{{ job.location or '—' }}</td>
+      <td><span class="source-pill">{{ job.source or 'Manual' }}</span></td>
+      <td><span class="badge badge-{{ job.status }}">{{ job.status }}</span></td>
+      <td style="color:var(--gray-400);font-size:0.8rem;">{{ job.date_found }}</td>
+      <td style="color:var(--gray-400);font-size:0.8rem;">{{ job.date_applied or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <h3>No jobs found</h3>
+  <p>Try <a href="/scrape">scraping job boards</a> or <a href="/add">adding one manually</a>.</p>
+</div>
+{% endif %}
+
+{% endblock %}
